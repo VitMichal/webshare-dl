@@ -1,6 +1,6 @@
 # Installing Webshare Downloads on an Orange Pi
 
-This guide takes you from a working Orange Pi to the app running on your CasaOS dashboard. It takes about 15 minutes, most of it waiting for the first build.
+This guide takes you from a working Orange Pi to the app running on it in Docker, next to CasaOS. It takes about 15 minutes, most of it waiting for the first build.
 
 **You need:**
 - An Orange Pi running a Linux OS (Orange Pi OS, Armbian, Ubuntu or Debian), on your home network.
@@ -63,76 +63,65 @@ cd ~ && git clone https://github.com/VitMichal/webshare-dl.git && cd webshare-dl
 
 ---
 
-## Step 5: Build the Docker image
+## Step 5: Prepare the downloads folder
 
-```bash
-sudo docker build -t webshare-dl:latest .
-```
-
-The first build takes about 2–10 minutes, depending on the Pi and your internet connection. It ends with a line like `naming to docker.io/library/webshare-dl:latest`.
-
----
-
-## Step 6: Prepare the folders
-
-The app runs as a normal user, not root. That user has to be able to write to your downloads folder.
+The app runs as a normal user, not root, so that user has to be able to write to your downloads folder.
 
 1. **Find your user and group IDs:**
    ```bash
    id
    ```
-   Look at the start of the output, e.g. `uid=1000(orangepi) gid=1000(orangepi)`. If both are `1000`, you're done with this part. If they're different, note them; you'll enter them in Step 7.
+   Look at the start of the output, e.g. `uid=1000(orangepi) gid=1000(orangepi)`.
 
-2. **Pick the downloads folder and give your user ownership of it.**
+2. **Choose where the downloads go:**
+   - **Default, `/DATA/Downloads` on the SD card, and your IDs are `1000`:** nothing to do. The deploy script creates the folder with the right owner.
+   - **Anything else** (a USB disk, or IDs other than `1000`): continue with point 3.
 
-   *Default, on the SD card:*
-   ```bash
-   sudo mkdir -p /DATA/Downloads && sudo chown 1000:1000 /DATA/Downloads
-   ```
-
-   *On a USB disk:* find where it's mounted with `lsblk -f` or under **Storage** in CasaOS, e.g. `/media/devmon/sda1-usb-MyDisk`. Then create a folder on it:
+3. **Create the folder and give your user ownership.** For a USB disk, find where it's mounted with `lsblk -f` or under **Storage** in CasaOS, e.g. `/media/devmon/sda1-usb-MyDisk`. Use your IDs in place of `1000:1000`:
    ```bash
    sudo mkdir -p /media/devmon/sda1-usb-MyDisk/Downloads && sudo chown 1000:1000 /media/devmon/sda1-usb-MyDisk/Downloads
    ```
 
-   If your IDs from point 1 aren't `1000`, use yours in place of `1000:1000`.
-
-   You don't need to create the config folder; the app creates it and sets its owner itself.
-
----
-
-## Step 7: Install the app in CasaOS
-
-1. **Copy the compose file.** Print it in the SSH session and copy everything it shows:
+4. **Save your settings in `deploy.env`** so every later deploy uses them:
    ```bash
-   cat ~/webshare-dl/docker-compose.yml
+   nano ~/webshare-dl/deploy.env
    ```
-   Or open it on GitHub: https://github.com/VitMichal/webshare-dl/blob/main/docker-compose.yml
+   Add only the lines you need, then save with `Ctrl+O`, `Enter`, `Ctrl+X`:
+   ```sh
+   DOWNLOADS=/media/devmon/sda1-usb-MyDisk/Downloads
+   PUID=1000
+   PGID=1000
+   ```
+   You can also set `PORT` (default `8095`), `TZ` (default `Europe/Prague`) and `CONFIG` (default `/DATA/AppData/webshare-dl/config`). `git pull` never overwrites `deploy.env`.
 
-2. **Open CasaOS** in your browser at `http://<your Pi's IP>`.
-
-3. **Start a custom install:** click **App Store**, then **Custom Install** at the top right. In the dialog that opens, click the **Import** icon at the top right, paste the compose file into the Docker Compose box, and click **Submit**.
-
-4. **Review the form CasaOS fills in:**
-   - **Volumes:** the `/downloads` row must point to the folder you prepared in Step 6. Change the host path if you chose a USB disk.
-   - **Environment variables:** if your IDs weren't `1000`, set `PUID` and `PGID` to them. Change `TZ` if you're not in the Prague time zone.
-   - **Port:** `8095`. Change the host side only if another app already uses 8095.
-
-5. **Click Install.** A **Webshare Downloads** tile appears on the CasaOS dashboard.
-
-> **If the install fails with an error about pulling the image** (some CasaOS versions try to download every image from the internet), install from SSH instead:
-> ```bash
-> cd ~/webshare-dl && sudo docker compose up -d
-> ```
-> Before running it, edit `docker-compose.yml` with `nano docker-compose.yml` if you need a different downloads path or different PUID/PGID. The app still appears in CasaOS, possibly listed as an imported or legacy app.
+You don't need to create the config folder; the app creates it and sets its owner itself.
 
 ---
 
-## Step 8: Check that it works
+## Step 6: Build and start the app
 
-1. **Open the app:** click the tile, or go to `http://<your Pi's IP>:8095`.
+```bash
+cd ~/webshare-dl && ./deploy.sh
+```
 
-2. **Check the container log:**
+**What the script does:**
+1. Builds the Docker image. The first build takes about 2–10 minutes.
+2. Creates the downloads folder if it doesn't exist yet.
+3. Replaces any old `webshare-dl` container with a new one. It restarts automatically after a reboot.
+4. Deletes the app's previous image, so old builds don't fill the SD card.
+5. Prints the address to open and the first lines of the app's log.
+
+It uses only plain `docker` commands, so it works even when your Docker has no `docker compose`.
+
+> `sudo` may ask for your Pi password.
+
+---
+
+## Step 7: Check that it works
+
+1. **Open the app** at `http://<your Pi's IP>:8095` and bookmark it. CasaOS may also list it among its apps, as a container it didn't install.
+
+2. **Check the log.** The script already shows it; to see it again:
    ```bash
    sudo docker logs webshare-dl
    ```
@@ -149,27 +138,19 @@ The app runs as a normal user, not root. That user has to be able to write to yo
 
 ## Updating to a newer version
 
-```bash
-cd ~/webshare-dl && git pull
-```
+On the Pi:
 
 ```bash
-sudo docker build -t webshare-dl:latest .
+cd ~/webshare-dl && git pull --ff-only && ./deploy.sh
 ```
 
-Then recreate the container so it uses the new image. A plain restart keeps running the old image.
+Or in one go from your computer, without opening an SSH session first. Replace the user and IP with yours:
 
-- **Installed through CasaOS:** CasaOS keeps its copy of the compose file in `/var/lib/casaos/apps/webshare-dl/`:
-  ```bash
-  cd /var/lib/casaos/apps/webshare-dl && sudo docker compose up -d --force-recreate
-  ```
-  If that folder doesn't exist, open the app's **Settings** in CasaOS (tile menu) and click **Save** without changing anything. CasaOS then recreates the container.
-- **Installed with `docker compose`:**
-  ```bash
-  cd ~/webshare-dl && sudo docker compose up -d --force-recreate
-  ```
+```bash
+ssh -t orangepi@192.168.1.50 'cd ~/webshare-dl && git pull --ff-only && ./deploy.sh'
+```
 
-Your queue, history and settings are kept, because they live in `/DATA/AppData/webshare-dl/config`.
+Your queue, history and settings are kept, because they live in the config folder, which the container only mounts.
 
 ---
 
@@ -177,23 +158,40 @@ Your queue, history and settings are kept, because they live in `/DATA/AppData/w
 
 | Problem | Fix |
 |---|---|
-| Log says `WARNING: /downloads is not writable` | Redo Step 6 for the folder the `/downloads` volume points to, using your PUID/PGID. Then restart the app. |
-| CasaOS can't pull the image | Use the `docker compose up -d` fallback at the end of Step 7. |
-| Port 8095 is already in use | Change the host port in CasaOS (or in `docker-compose.yml`), e.g. to `8096`. |
-| `permission denied` when running `docker ...` | Put `sudo` in front of the command. |
+| Log says `WARNING: /downloads is not writable` | Redo Step 5, point 3, for your downloads folder with your IDs. Then run `./deploy.sh` again. |
+| `unknown shorthand flag: 'd' in -d` | You ran a `docker compose` command, but your Docker doesn't have compose. Use `./deploy.sh` instead. |
+| `port is already allocated` | Another app uses 8095. Put e.g. `PORT=8096` in `deploy.env` and run `./deploy.sh` again. |
+| `./deploy.sh: Permission denied` | Run `sh deploy.sh` instead, or `chmod +x deploy.sh` once. |
+| `git pull` says your local changes would be overwritten | You edited a file in the repo folder. Run `git stash`, then pull again. Keep your own settings in `deploy.env`, which git ignores. |
 | Downloads keep showing "Waiting for free slot" | Webshare allows one free download per IP address. Another device on your network is probably downloading from Webshare; the app continues once it finishes. |
 | Downloads are slow (~200–300 kB/s) | That's the Webshare free-tier limit, about 1 hour per GB. The app can't speed it up. |
-| The app's tile has no icon | The icon loads from GitHub. Check that the Pi has internet access, then reload the dashboard. |
+
+---
 
 ## Uninstalling
 
-1. In CasaOS, open the tile's menu and choose **Uninstall**. If you used `docker compose`, run `cd ~/webshare-dl && sudo docker compose down` instead.
-2. Optionally remove the app's data and files:
-   ```bash
-   sudo docker rmi webshare-dl:latest
-   ```
-   ```bash
-   sudo rm -rf /DATA/AppData/webshare-dl ~/webshare-dl
-   ```
+```bash
+sudo docker rm -f webshare-dl
+```
+
+```bash
+sudo docker rmi webshare-dl:latest
+```
+
+Optionally delete the app's data (queue, history, settings) and the repo folder:
+
+```bash
+sudo rm -rf /DATA/AppData/webshare-dl ~/webshare-dl
+```
 
 Your downloaded files stay where they are.
+
+---
+
+## Alternative: install through the CasaOS App Store
+
+`deploy.sh` is the recommended way. If you'd rather have CasaOS manage the app, and your Docker has `docker compose`, you can install it with **App Store → Custom Install → Import** and paste in `docker-compose.yml` instead.
+
+- **First build the image:** `cd ~/webshare-dl && sudo docker build -t webshare-dl:latest .`
+- **After every update:** rebuild the image, then open the app's settings in CasaOS and click **Save** so it recreates the container.
+- **Don't mix the two methods.** `deploy.sh` deletes and replaces the container, which breaks a CasaOS-installed app.

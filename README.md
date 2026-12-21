@@ -6,33 +6,21 @@ A small self-hosted queue manager for **free** Webshare.cz downloads. You paste 
 
 ## Install on the Orange Pi (CasaOS)
 
-📖 **Full step-by-step guide with troubleshooting: [INSTALL.md](INSTALL.md).** Short version:
+📖 **Full step-by-step guide with troubleshooting: [INSTALL.md](INSTALL.md).** Short version, over SSH on the Pi:
 
-1. **Copy this folder to the Pi**, for example with:
-   `scp -r webshare-dl user@PI-IP:~/`
+```bash
+git clone https://github.com/VitMichal/webshare-dl.git ~/webshare-dl
+```
 
-2. **Build the image** over SSH on the Pi. This takes a few minutes the first time:
-   ```bash
-   cd ~/webshare-dl
-   docker build -t webshare-dl:latest .
-   ```
+```bash
+cd ~/webshare-dl && ./deploy.sh
+```
 
-3. **Give your user the downloads folder.** The app runs as a normal user (UID/GID 1000 by default), not root, so that user must be able to write to the downloads folder. Run `id` on the Pi to see your IDs. If they aren't 1000, change `PUID`/`PGID` in the compose file.
-   ```bash
-   sudo mkdir -p /DATA/Downloads && sudo chown 1000:1000 /DATA/Downloads
-   ```
-   You don't need to do this for the config folder; the app takes care of it.
+Then open `http://PI-IP:8095`.
 
-4. **Install it in CasaOS:**
-   - Open App Store → **Custom Install** (the ⊕ icon at the top right) → **Import**, and paste the contents of `docker-compose.yml`.
-   - Check the **Volumes**: `/DATA/Downloads` is where your files end up. Change it if you like.
-   - Click **Install**. The app then appears on the CasaOS dashboard.
-
-   *Fallback:* if Custom Install tries to pull the image and fails, run `docker compose up -d` in the folder instead. CasaOS still lists the container.
-
-5. **Open it** at `http://PI-IP:8095`.
-
-**To update:** see [Updating](INSTALL.md#updating-to-a-newer-version). A plain restart is not enough after rebuilding.
+- **Defaults:** downloads go to `/DATA/Downloads` and the app runs as user `1000:1000`. To change either, put `DOWNLOADS=...`, `PUID=...` and `PGID=...` in a `deploy.env` file next to the script. If you use a different downloads folder, your user must own it (see [Step 5](INSTALL.md#step-5-prepare-the-downloads-folder)).
+- **To update:** `cd ~/webshare-dl && git pull --ff-only && ./deploy.sh`
+- **Plain Docker only:** `deploy.sh` doesn't need `docker compose`. If you'd rather install through the CasaOS App Store, see the [alternative](INSTALL.md#alternative-install-through-the-casaos-app-store).
 
 ## How it works
 
