@@ -1,1 +1,32 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#1f6feb"/><path d="M32 13v26m0 0-10-10m10 10 10-10" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/><rect x="16" y="45" width="32" height="6" rx="3" fill="#fff"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3B8CFF"/>
+      <stop offset="1" stop-color="#1D3FC4"/>
+    </linearGradient>
+    <linearGradient id="shine" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity=".18"/>
+      <stop offset=".5" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <!-- background tile -->
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <rect width="512" height="512" rx="112" fill="url(#shine)"/>
+
+  <!-- retry ring: 320° clockwise arc ending in an arrowhead at the top -->
+  <g opacity=".4">
+    <path d="M378.6 153.2 A160 160 0 1 1 283.8 98.4" fill="none" stroke="#fff"
+          stroke-width="24" stroke-linecap="round"/>
+    <path d="M285.1 68.2 L323.2 105.4 L274.7 127.2 Z" fill="#fff" stroke="#fff"
+          stroke-width="8" stroke-linejoin="round"/>
+  </g>
+
+  <!-- download arrow -->
+  <rect x="234" y="138" width="44" height="112" rx="14" fill="#fff"/>
+  <path d="M186 232 H326 L256 310 Z" fill="#fff" stroke="#fff" stroke-width="18" stroke-linejoin="round"/>
+
+  <!-- tray -->
+  <path d="M176 300 V330 A22 22 0 0 0 198 352 H314 A22 22 0 0 0 336 330 V300" fill="none" stroke="#fff"
+        stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

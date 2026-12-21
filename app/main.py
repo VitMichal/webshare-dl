@@ -115,6 +115,11 @@ async def icon():
     return FileResponse(STATIC / "icon.svg", media_type="image/svg+xml")
 
 
+@app.get("/icon.png")
+async def icon_png():
+    return FileResponse(STATIC / "icon.png", media_type="image/png")
+
+
 @app.get("/api/state")
 async def state():
     return {

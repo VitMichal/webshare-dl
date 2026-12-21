@@ -1,3 +1,5 @@
+<img src="icon.png" width="96" align="right" alt="">
+
 # Webshare Downloads
 
 A small self-hosted queue manager for **free** Webshare.cz downloads. You paste links and choose a folder for each one. It downloads them one at a time, retrying automatically when something fails.
@@ -21,9 +23,7 @@ A small self-hosted queue manager for **free** Webshare.cz downloads. You paste 
 
 4. **Install it in CasaOS:**
    - Open App Store → **Custom Install** (the ⊕ icon at the top right) → **Import**, and paste the contents of `docker-compose.yml`.
-   - Check these settings:
-     - **Volumes**: `/DATA/Downloads` is where your files end up. Change it if you like.
-     - **Icon**: replace `casaos.local` with your Pi's IP, e.g. `http://192.168.1.50:8095/icon.svg`.
+   - Check the **Volumes**: `/DATA/Downloads` is where your files end up. Change it if you like.
    - Click **Install**. The app then appears on the CasaOS dashboard.
 
    *Fallback:* if Custom Install tries to pull the image and fails, run `docker compose up -d` in the folder instead. CasaOS still lists the container.

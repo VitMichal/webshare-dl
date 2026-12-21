@@ -58,8 +58,7 @@ x-casaos:
     en_us: Queue manager for free Webshare.cz downloads
   description:
     en_us: Paste Webshare links, pick a folder for each, and the queue downloads them one by one on the free tier with automatic retries.
-  # Replace with your Pi's address, e.g. http://192.168.1.50:8095/icon.svg
-  icon: http://casaos.local:8095/icon.svg
+  icon: https://raw.githubusercontent.com/VitMichal/webshare-dl/main/icon.png
   port_map: "8095"
   index: /
   scheme: http
