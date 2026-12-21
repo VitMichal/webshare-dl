@@ -6,6 +6,8 @@ A small self-hosted queue manager for **free** Webshare.cz downloads. You paste 
 
 ## Install on the Orange Pi (CasaOS)
 
+📖 **Full step-by-step guide with troubleshooting: [INSTALL.md](INSTALL.md).** Short version:
+
 1. **Copy this folder to the Pi**, for example with:
    `scp -r webshare-dl user@PI-IP:~/`
 
@@ -30,7 +32,7 @@ A small self-hosted queue manager for **free** Webshare.cz downloads. You paste 
 
 5. **Open it** at `http://PI-IP:8095`.
 
-**To update:** copy the new files, run `docker build -t webshare-dl:latest .` again, and restart the app in CasaOS.
+**To update:** see [Updating](INSTALL.md#updating-to-a-newer-version). A plain restart is not enough after rebuilding.
 
 ## How it works
 
