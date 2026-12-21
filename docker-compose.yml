@@ -12,6 +12,8 @@ services:
         protocol: tcp
     environment:
       TZ: Europe/Prague
+      PUID: "1000"   # user the app runs as (check yours with `id` on the Pi)
+      PGID: "1000"
     volumes:
       - type: bind
         source: /DATA/AppData/webshare-dl/config
@@ -24,6 +26,12 @@ services:
         - container: TZ
           description:
             en_us: Time zone
+        - container: PUID
+          description:
+            en_us: User ID the app runs as (owner of downloaded files)
+        - container: PGID
+          description:
+            en_us: Group ID the app runs as
       ports:
         - container: "8095"
           description:

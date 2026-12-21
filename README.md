@@ -13,7 +13,13 @@ A small self-hosted queue manager for **free** Webshare.cz downloads. You paste 
    docker build -t webshare-dl:latest .
    ```
 
-3. **Install it in CasaOS:**
+3. **Give your user the downloads folder.** The app runs as a normal user (UID/GID 1000 by default), not root, so that user must be able to write to the downloads folder. Run `id` on the Pi to see your IDs. If they aren't 1000, change `PUID`/`PGID` in the compose file.
+   ```bash
+   sudo mkdir -p /DATA/Downloads && sudo chown 1000:1000 /DATA/Downloads
+   ```
+   You don't need to do this for the config folder; the app takes care of it.
+
+4. **Install it in CasaOS:**
    - Open App Store → **Custom Install** (the ⊕ icon at the top right) → **Import**, and paste the contents of `docker-compose.yml`.
    - Check these settings:
      - **Volumes**: `/DATA/Downloads` is where your files end up. Change it if you like.
@@ -22,7 +28,7 @@ A small self-hosted queue manager for **free** Webshare.cz downloads. You paste 
 
    *Fallback:* if Custom Install tries to pull the image and fails, run `docker compose up -d` in the folder instead. CasaOS still lists the container.
 
-4. **Open it** at `http://PI-IP:8095`.
+5. **Open it** at `http://PI-IP:8095`.
 
 **To update:** copy the new files, run `docker build -t webshare-dl:latest .` again, and restart the app in CasaOS.
 
@@ -51,4 +57,6 @@ A small self-hosted queue manager for **free** Webshare.cz downloads. You paste 
 | `/config` | SQLite database: queue, history, settings |
 | `/downloads` | Downloads root. Per-link folders are created inside it. |
 
-The container runs as root, like most CasaOS apps, so downloaded files are owned by root.
+The container starts as root only to set the owner of `/config`, then runs the app as `PUID:PGID` (default `1000:1000`). Downloaded files are owned by that user.
+
+It never changes ownership of `/downloads`. If that folder isn't writable, the container log shows a warning with the `chown` command to run.
