@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Webshare Downloads</title>
+<link rel="icon" href="/icon.svg">
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #fff; --text: #1c2128; --muted: #656d76; --border: #d8dee4;
+    --accent: #1f6feb; --ok: #1a7f37; --warn: #9a6700; --err: #cf222e; --bar: #e8ecf0;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0d1117; --card: #161b22; --text: #e6edf3; --muted: #8d96a0; --border: #30363d;
+      --accent: #4493f8; --ok: #3fb950; --warn: #d29922; --err: #f85149; --bar: #21262d; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); }
+  header { display: flex; align-items: center; gap: 12px; padding: 14px 20px; border-bottom: 1px solid var(--border); background: var(--card); }
+  header h1 { font-size: 17px; margin: 0; flex: 1; display: flex; align-items: center; gap: 10px; }
+  header img { width: 26px; height: 26px; }
+  main { max-width: 1200px; margin: 0 auto; padding: 20px; display: grid; gap: 20px; }
+  section { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+  h2 { font-size: 15px; margin: 0 0 12px; display: flex; align-items: center; gap: 10px; }
+  h2 .spacer { flex: 1; }
+  textarea, input { width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text); font: inherit; }
+  textarea { min-height: 84px; resize: vertical; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }
+  .row { display: grid; grid-template-columns: 2fr 1fr auto; gap: 10px; margin-top: 10px; align-items: end; }
+  label { font-size: 12px; color: var(--muted); display: block; margin-bottom: 4px; }
+  button { padding: 7px 12px; border: 1px solid var(--border); border-radius: 6px; background: var(--card); color: var(--text); font: inherit; cursor: pointer; white-space: nowrap; }
+  button:hover { border-color: var(--accent); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.small { padding: 3px 8px; font-size: 12px; }
+  button.danger:hover { border-color: var(--err); color: var(--err); }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 12px; color: var(--muted); font-weight: 500; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+  td { padding: 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  tr.dragging { opacity: .4; }
+  tr.drop-target td { border-top: 2px solid var(--accent); }
+  .handle { cursor: grab; color: var(--muted); user-select: none; width: 14px; }
+  .name { font-weight: 500; word-break: break-all; }
+  .sub { font-size: 12px; color: var(--muted); word-break: break-all; }
+  .err { font-size: 12px; color: var(--err); }
+  .note { font-size: 12px; color: var(--warn); }
+  .bar { height: 6px; background: var(--bar); border-radius: 3px; overflow: hidden; margin: 5px 0 3px; min-width: 120px; }
+  .bar > div { height: 100%; background: var(--accent); transition: width .5s; }
+  .badge { display: inline-block; font-size: 11px; padding: 1px 8px; border-radius: 10px; border: 1px solid currentColor; white-space: nowrap; }
+  .s-downloading { color: var(--accent); } .s-completed { color: var(--ok); } .s-failed { color: var(--err); }
+  .s-needs_password, .s-waiting_slot, .s-retry_wait { color: var(--warn); } .s-queued, .s-validating { color: var(--muted); }
+  .actions { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+  .empty { color: var(--muted); text-align: center; padding: 18px; }
+  .msg { margin-top: 8px; font-size: 13px; }
+  .paused-banner { background: var(--warn); color: #fff; padding: 6px 12px; border-radius: 6px; font-size: 13px; }
+  dialog { border: 1px solid var(--border); border-radius: 10px; background: var(--card); color: var(--text); width: min(420px, 92vw); }
+  dialog::backdrop { background: rgba(0,0,0,.4); }
+  dialog .field { margin-bottom: 12px; }
+  dialog .buttons { display: flex; justify-content: flex-end; gap: 8px; }
+  @media (max-width: 760px) {
+    .row { grid-template-columns: 1fr; }
+    .hide-sm { display: none; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1><img src="/icon.svg" alt="">Webshare Downloads</h1>
+  <span id="pausedBanner" class="paused-banner" hidden>Queue paused</span>
+  <button id="pauseBtn">Pause queue</button>
+  <button id="settingsBtn">Settings</button>
+</header>
+
+<main>
+  <section>
+    <h2>Add links</h2>
+    <textarea id="urls" placeholder="Paste Webshare links, one per line&#10;https://webshare.cz/#/file/abc123XYZ/my-file.mkv"></textarea>
+    <div class="row">
+      <div>
+        <label for="folder">Folder (inside downloads root, created if missing; empty = root)</label>
+        <input id="folder" list="folderList" placeholder="e.g. Movies/2024" autocomplete="off">
+        <datalist id="folderList"></datalist>
+      </div>
+      <div>
+        <label for="password">File password (optional)</label>
+        <input id="password" type="password" autocomplete="off">
+      </div>
+      <button id="addBtn" class="primary">Add to queue</button>
+    </div>
+    <div id="addMsg" class="msg"></div>
+  </section>
+
+  <section>
+    <h2>Queue <span id="cooldown" class="sub"></span></h2>
+    <table>
+      <thead><tr><th></th><th>File</th><th class="hide-sm">Folder</th><th>Status</th><th class="hide-sm">Progress</th><th></th></tr></thead>
+      <tbody id="queue"></tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>History <span class="spacer"></span><button id="clearBtn" class="small">Clear completed</button></h2>
+    <table>
+      <thead><tr><th>File</th><th class="hide-sm">Saved as</th><th>Finished</th><th></th></tr></thead>
+      <tbody id="history"></tbody>
+    </table>
+  </section>
+</main>
+
+<dialog id="settingsDlg">
+  <form method="dialog" id="settingsForm">
+    <h2>Settings</h2>
+    <div class="field">
+      <label for="wsUser">Webshare username or email (optional; empty = anonymous)</label>
+      <input id="wsUser" autocomplete="off">
+    </div>
+    <div class="field">
+      <label for="wsPass">Webshare password</label>
+      <input id="wsPass" type="password" autocomplete="new-password">
+    </div>
+    <div class="field">
+      <label for="maxRetries">Attempts before an item is marked Failed</label>
+      <input id="maxRetries" type="number" min="1" max="100">
+    </div>
+    <div id="settingsMsg" class="msg"></div>
+    <div class="buttons">
+      <button value="cancel" formnovalidate>Close</button>
+      <button id="saveSettings" class="primary" value="default">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const STATUS = {
+  validating: "Checking link", needs_password: "Needs password", queued: "Queued",
+  downloading: "Downloading", waiting_slot: "Waiting for free slot", retry_wait: "Retrying soon",
+  completed: "Completed", failed: "Failed",
+};
+let state = null, dragId = null, folderTimer = null;
+
+function esc(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function bytes(n) {
+  if (n == null) return "";
+  const u = ["B","KB","MB","GB","TB"]; let i = 0;
+  while (n >= 1024 && i < u.length - 1) { n /= 1024; i++; }
+  return n.toFixed(i ? 1 : 0) + " " + u[i];
+}
+function dur(s) {
+  s = Math.max(0, Math.round(s));
+  const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), sec = s % 60;
+  return h ? `${h}h ${m}m` : m ? `${m}m ${sec}s` : `${sec}s`;
+}
+async function api(method, url, body) {
+  const r = await fetch(url, { method, headers: body ? {"Content-Type": "application/json"} : {}, body: body ? JSON.stringify(body) : undefined });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.detail || `HTTP ${r.status}`);
+  return data;
+}
+
+function progressCell(it) {
+  const p = it.progress, now = state.now;
+  if (it.status === "downloading" && p) {
+    const pct = p.total ? (100 * p.downloaded / p.total) : 0;
+    const parts = [`${bytes(p.downloaded)}${p.total ? " / " + bytes(p.total) : ""}`];
+    if (p.speed) parts.push(bytes(p.speed) + "/s");
+    if (p.eta != null) parts.push("ETA " + dur(p.eta));
+    return `<div class="bar"><div style="width:${pct.toFixed(1)}%"></div></div><div class="sub">${pct.toFixed(1)}% · ${parts.join(" · ")}</div>`;
+  }
+  if (it.status === "retry_wait" && p && p.next_retry_at) return `<div class="sub">next try in ${dur(p.next_retry_at - now)}</div>`;
+  if (it.status === "waiting_slot" && p && p.next_check_at) return `<div class="sub">re-check in ${dur(p.next_check_at - now)}</div>`;
+  return it.size != null ? `<div class="sub">${bytes(it.size)}</div>` : "";
+}
+
+function queueRow(it, idx, list) {
+  const canEdit = ["queued", "needs_password", "failed", "validating"].includes(it.status);
+  const btn = [];
+  if (idx > 0) btn.push(`<button class="small" data-act="up" title="Move up">↑</button>`);
+  if (idx < list.length - 1) btn.push(`<button class="small" data-act="down" title="Move down">↓</button>`);
+  if (it.status === "needs_password") btn.push(`<button class="small" data-act="password">Enter password</button>`);
+  if (it.status === "failed") btn.push(`<button class="small" data-act="retry">Retry</button>`);
+  if (canEdit) btn.push(`<button class="small" data-act="folder">Folder</button>`);
+  btn.push(`<button class="small danger" data-act="remove">Remove</button>`);
+  const msgCls = it.status === "failed" ? "err" : "note";
+  const attempts = it.attempts ? ` <span class="sub">· attempt ${it.attempts}</span>` : "";
+  return `<tr draggable="true" data-id="${it.id}">
+    <td class="handle" title="Drag to reorder">⋮⋮</td>
+    <td><div class="name">${esc(it.name || it.ident)}</div><div class="sub">${esc(it.url)}</div>
+        ${it.error ? `<div class="${msgCls}">${esc(it.error)}</div>` : ""}</td>
+    <td class="hide-sm sub" style="word-break:normal">${esc(it.folder || "/")}</td>
+    <td><span class="badge s-${it.status}">${STATUS[it.status] || it.status}</span>${attempts}</td>
+    <td class="hide-sm">${progressCell(it)}</td>
+    <td><div class="actions">${btn.join("")}</div></td></tr>`;
+}
+
+function historyRow(it) {
+  const when = it.finished_at ? new Date(it.finished_at * 1000).toLocaleString() : "";
+  return `<tr data-id="${it.id}">
+    <td><div class="name">${esc(it.name)}</div><div class="sub">${bytes(it.size)}</div></td>
+    <td class="hide-sm sub">${esc(it.final_path)}</td>
+    <td class="sub">${esc(when)}</td>
+    <td><div class="actions"><button class="small danger" data-act="remove" title="Remove from history (file stays on disk)">Remove</button></div></td></tr>`;
+}
+
+function render() {
+  if (!state || dragId !== null) return;
+  const queue = state.items.filter(i => i.status !== "completed");
+  const hist = state.items.filter(i => i.status === "completed").sort((a, b) => b.finished_at - a.finished_at);
+  $("queue").innerHTML = queue.length ? queue.map(queueRow).join("") : `<tr><td colspan="6" class="empty">Queue is empty</td></tr>`;
+  $("history").innerHTML = hist.length ? hist.map(historyRow).join("") : `<tr><td colspan="4" class="empty">Nothing finished yet</td></tr>`;
+  $("pauseBtn").textContent = state.paused ? "Resume queue" : "Pause queue";
+  $("pausedBanner").hidden = !state.paused;
+  const cd = state.cooldown_until && queue.some(i => i.status === "queued") && !queue.some(i => ["downloading","waiting_slot","retry_wait"].includes(i.status));
+  $("cooldown").textContent = cd ? `· next download starts in ${dur(state.cooldown_until - state.now)} (Webshare cooldown)` : "";
+}
+
+async function refresh() {
+  try { state = await api("GET", "/api/state"); render(); } catch (e) { /* server restarting */ }
+}
+
+async function loadFolders() {
+  try {
+    const { folders } = await api("GET", "/api/folders");
+    $("folderList").innerHTML = folders.map(f => `<option value="${esc(f)}">`).join("");
+  } catch (e) {}
+}
+
+async function onRowAction(e) {
+  const b = e.target.closest("button[data-act]"); if (!b) return;
+  const id = +b.closest("tr").dataset.id, act = b.dataset.act;
+  const it = state.items.find(i => i.id === id);
+  try {
+    if (act === "remove") {
+      const what = it.status === "completed" ? "Remove from history? The file stays on disk." :
+        it.status === "downloading" ? "Stop this download and remove it?" : "Remove from queue?";
+      if (confirm(what)) await api("DELETE", `/api/items/${id}`);
+    } else if (act === "retry") {
+      await api("POST", `/api/items/${id}/retry`);
+    } else if (act === "password") {
+      const pw = prompt(`Password for ${it.name || it.ident}:`);
+      if (pw) await api("PATCH", `/api/items/${id}`, { password: pw });
+    } else if (act === "folder") {
+      const f = prompt("Folder (inside downloads root, empty = root):", it.folder);
+      if (f !== null) await api("PATCH", `/api/items/${id}`, { folder: f });
+    } else if (act === "up" || act === "down") {
+      const ids = state.items.filter(i => i.status !== "completed").map(i => i.id);
+      const k = ids.indexOf(id), j = act === "up" ? k - 1 : k + 1;
+      [ids[k], ids[j]] = [ids[j], ids[k]];
+      await api("POST", "/api/reorder", { ids });
+    }
+  } catch (err) { alert(err.message); }
+  refresh();
+}
+$("queue").addEventListener("click", onRowAction);
+$("history").addEventListener("click", onRowAction);
+
+// drag & drop reordering
+$("queue").addEventListener("dragstart", e => {
+  const tr = e.target.closest("tr[data-id]"); if (!tr) return;
+  dragId = +tr.dataset.id; tr.classList.add("dragging"); e.dataTransfer.effectAllowed = "move";
+});
+$("queue").addEventListener("dragover", e => {
+  if (dragId === null) return; e.preventDefault();
+  document.querySelectorAll(".drop-target").forEach(r => r.classList.remove("drop-target"));
+  const tr = e.target.closest("tr[data-id]"); if (tr) tr.classList.add("drop-target");
+});
+$("queue").addEventListener("drop", async e => {
+  e.preventDefault();
+  const tr = e.target.closest("tr[data-id]"), from = dragId; dragId = null;
+  if (!tr || from === null) return refresh();
+  const to = +tr.dataset.id;
+  const ids = state.items.filter(i => i.status !== "completed").map(i => i.id).filter(i => i !== from);
+  ids.splice(ids.indexOf(to), 0, from);
+  await api("POST", "/api/reorder", { ids }).catch(err => alert(err.message));
+  refresh();
+});
+$("queue").addEventListener("dragend", () => { dragId = null; render(); });
+
+$("addBtn").addEventListener("click", async () => {
+  const urls = $("urls").value.trim(); if (!urls) return;
+  $("addMsg").textContent = "";
+  try {
+    const r = await api("POST", "/api/items", { urls, folder: $("folder").value, password: $("password").value });
+    let msg = `Added ${r.added.length} link${r.added.length === 1 ? "" : "s"}.`;
+    if (r.invalid.length) msg += ` Not recognised as Webshare links: ${r.invalid.map(esc).join(", ")}`;
+    $("addMsg").innerHTML = msg;
+    $("urls").value = ""; $("password").value = "";
+    loadFolders(); refresh();
+  } catch (e) { $("addMsg").textContent = e.message; }
+});
+
+$("pauseBtn").addEventListener("click", async () => { await api("POST", "/api/pause", { paused: !state.paused }); refresh(); });
+$("clearBtn").addEventListener("click", async () => { await api("POST", "/api/clear-completed"); refresh(); });
+
+$("settingsBtn").addEventListener("click", async () => {
+  const s = await api("GET", "/api/settings");
+  $("wsUser").value = s.ws_username; $("wsPass").value = "";
+  $("wsPass").placeholder = s.has_password ? "•••••••• (saved, leave empty to keep)" : "";
+  $("maxRetries").value = s.max_retries; $("settingsMsg").textContent = "";
+  $("settingsDlg").showModal();
+});
+$("saveSettings").addEventListener("click", async e => {
+  e.preventDefault();
+  $("settingsMsg").textContent = "Saving…";
+  try {
+    const body = { ws_username: $("wsUser").value, max_retries: +$("maxRetries").value || 10 };
+    if ($("wsPass").value) body.ws_password = $("wsPass").value;
+    const r = await api("PUT", "/api/settings", body);
+    $("settingsMsg").textContent = r.message;
+    $("wsPass").value = "";
+  } catch (err) { $("settingsMsg").textContent = err.message; }
+});
+
+(async () => {
+  await refresh();
+  if (state && state.last_folder) $("folder").value = state.last_folder;
+  loadFolders();
+  setInterval(refresh, 1500);
+})();
+</script>
+</body>
+</html>
